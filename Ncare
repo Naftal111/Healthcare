@@ -1,0 +1,528 @@
+import React, { useState, useEffect } from 'react';
+import { Search, MapPin, Phone, MessageCircle, Clock, Star, ShoppingCart, User, Heart, Shield, Truck, Calendar, Plus, X } from 'lucide-react';
+
+const App = () => {
+  const [activeTab, setActiveTab] = useState('home');
+  const [userLocation, setUserLocation] = useState('Nairobi, Kenya');
+  const [emergencyHospitals, setEmergencyHospitals] = useState([]);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [showEmergencyModal, setShowEmergencyModal] = useState(false);
+  const [selectedHospital, setSelectedHospital] = useState(null);
+
+  // Mock data for hospitals
+  const hospitals = [
+    { id: 1, name: 'Aga Khan University Hospital', location: 'Nairobi, Kenya', distance: '2.3 km', rating: 4.8, phone: '+254 20 366 2000', emergency: true },
+    { id: 2, name: 'Kenyatta National Hospital', location: 'Nairobi, Kenya', distance: '3.1 km', rating: 4.6, phone: '+254 20 272 6300', emergency: true },
+    { id: 3, name: 'Muhimbili National Hospital', location: 'Dar es Salaam, Tanzania', distance: '1.8 km', rating: 4.5, phone: '+255 22 215 0450', emergency: true },
+    { id: 4, name: 'Mulago National Referral Hospital', location: 'Kampala, Uganda', distance: '2.7 km', rating: 4.3, phone: '+256 414 541 888', emergency: true },
+    { id: 5, name: 'Kigali University Teaching Hospital', location: 'Kigali, Rwanda', distance: '1.5 km', rating: 4.7, phone: '+250 788 303 030', emergency: true },
+  ];
+
+  // Mock pharmacy data
+  const pharmacies = [
+    { id: 1, name: 'MedPlus Pharmacy', location: 'Nairobi, Kenya', rating: 4.7, delivery: '30 min', open: true },
+    { id: 2, name: 'Goodlife Pharmacy', location: 'Dar es Salaam, Tanzania', rating: 4.8, delivery: '45 min', open: true },
+    { id: 3, name: 'Guardian Pharmacy', location: 'Kampala, Uganda', rating: 4.6, delivery: '1 hour', open: false },
+    { id: 4, name: 'MediPlus East Africa', location: 'Kigali, Rwanda', rating: 4.9, delivery: '25 min', open: true },
+  ];
+
+  const medicines = [
+    { id: 1, name: 'Paracetamol 500mg', price: 'KSh 250', rating: 4.8, image: 'https://placehold.co/100x100/2563eb/white?text=P' },
+    { id: 2, name: 'Amoxicillin 250mg', price: 'KSh 450', rating: 4.7, image: 'https://placehold.co/100x100/059669/white?text=A' },
+    { id: 3, name: 'Multivitamins', price: 'KSh 1,200', rating: 4.9, image: 'https://placehold.co/100x100/dc2626/white?text=M' },
+    { id: 4, name: 'Antibiotic Ointment', price: 'KSh 350', rating: 4.6, image: 'https://placehold.co/100x100/7c3aed/white?text=AO' },
+  ];
+
+  // AI health assistant responses
+  const aiResponses = {
+    'fever': 'For fever, rest and drink plenty of fluids. You can take paracetamol (500mg every 4-6 hours, max 4g/day). If fever persists >3 days or is >39°C, seek medical attention immediately.',
+    'headache': 'For headaches, ensure proper hydration and rest. Over-the-counter pain relievers like paracetamol may help. If headaches are severe, frequent, or accompanied by vision changes, consult a doctor.',
+    'cough': 'For dry cough, honey and warm drinks can soothe. For productive cough, stay hydrated. If cough persists >2 weeks or you have difficulty breathing, seek medical care.',
+    'stomach pain': 'For mild stomach pain, avoid spicy foods and eat bland foods like rice and bananas. If pain is severe, persistent, or accompanied by vomiting/blood, seek immediate medical attention.',
+    'default': 'I\'m an AI health assistant providing general information. For personal medical advice, please consult a qualified healthcare professional. In emergencies, call emergency services immediately.'
+  };
+
+  useEffect(() => {
+    // Simulate getting user location
+    const mockLocation = 'Nairobi, Kenya';
+    setUserLocation(mockLocation);
+    setEmergencyHospitals(hospitals.filter(h => h.location.includes('Nairobi')));
+  }, []);
+
+  const handleSendMessage = () => {
+    if (!newMessage.trim()) return;
+    
+    const userMsg = { type: 'user', text: newMessage };
+    setChatMessages(prev => [...prev, userMsg]);
+    
+    // AI response
+    const lowerMsg = newMessage.toLowerCase();
+    let aiResponse = aiResponses.default;
+    if (lowerMsg.includes('fever') || lowerMsg.includes('temperature')) {
+      aiResponse = aiResponses.fever;
+    } else if (lowerMsg.includes('headache') || lowerMsg.includes('head')) {
+      aiResponse = aiResponses.headache;
+    } else if (lowerMsg.includes('cough') || lowerMsg.includes('cold')) {
+      aiResponse = aiResponses.cough;
+    } else if (lowerMsg.includes('stomach') || lowerMsg.includes('abdomen') || lowerMsg.includes('belly')) {
+      aiResponse = aiResponses.stomach pain;
+    }
+    
+    const aiMsg = { type: 'ai', text: aiResponse };
+    setChatMessages(prev => [...prev, aiMsg]);
+    setNewMessage('');
+  };
+
+  const callEmergency = (hospital) => {
+    setSelectedHospital(hospital);
+    setShowEmergencyModal(true);
+  };
+
+  const EmergencyModal = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Phone className="w-8 h-8 text-red-600" />
+          </div>
+          <h3 className="text-xl font-bold text-gray-900 mb-2">Emergency Call</h3>
+          <p className="text-gray-600">Calling {selectedHospital?.name}</p>
+        </div>
+        <div className="flex gap-4">
+          <button 
+            onClick={() => setShowEmergencyModal(false)}
+            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
+          <button 
+            onClick={() => {
+              alert(`Emergency call initiated to ${selectedHospital?.name} (${selectedHospital?.phone})`);
+              setShowEmergencyModal(false);
+            }}
+            className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
+          >
+            <Phone className="w-4 h-4" />
+            Call Now
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const HomeTab = () => (
+    <div className="space-y-8">
+      {/* Hero Section */}
+      <div className="bg-gradient-to-r from-blue-600 to-green-600 rounded-3xl p-8 text-white">
+        <h1 className="text-4xl font-bold mb-4">Your Health, Anywhere in Africa</h1>
+        <p className="text-xl mb-6">Worldwide medicine delivery, 24/7 health assistance, and emergency services</p>
+        <button 
+          onClick={() => setActiveTab('emergency')}
+          className="bg-white text-blue-600 px-8 py-3 rounded-full font-semibold hover:bg-gray-100 transition-colors flex items-center gap-2"
+        >
+          <Phone className="w-5 h-5" />
+          Emergency Services
+        </button>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div 
+          className="bg-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-shadow cursor-pointer"
+          onClick={() => setActiveTab('pharmacy')}
+        >
+          <ShoppingCart className="w-12 h-12 text-blue-600 mb-4" />
+          <h3 className="text-xl font-semibold mb-2">Order Medicine</h3>
+          <p className="text-gray-600">Fast delivery from local pharmacies</p>
+        </div>
+        
+        <div 
+          className="bg-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-shadow cursor-pointer"
+          onClick={() => setActiveTab('chat')}
+        >
+          <MessageCircle className="w-12 h-12 text-green-600 mb-4" />
+          <h3 className="text-xl font-semibold mb-2">Health Assistant</h3>
+          <p className="text-gray-600">AI-powered health guidance</p>
+        </div>
+        
+        <div 
+          className="bg-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-shadow cursor-pointer"
+          onClick={() => setActiveTab('emergency')}
+        >
+          <Phone className="w-12 h-12 text-red-600 mb-4" />
+          <h3 className="text-xl font-semibold mb-2">Emergency Help</h3>
+          <p className="text-gray-600">Connect to nearby hospitals</p>
+        </div>
+      </div>
+
+      {/* Featured Medicines */}
+      <div>
+        <h2 className="text-2xl font-bold mb-6">Popular Medicines</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {medicines.map(medicine => (
+            <div key={medicine.id} className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
+              <img src={medicine.image} alt={medicine.name} className="w-16 h-16 rounded-xl mb-4" />
+              <h3 className="font-semibold mb-2">{medicine.name}</h3>
+              <p className="text-blue-600 font-bold mb-2">{medicine.price}</p>
+              <div className="flex items-center gap-1 mb-4">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className={`w-4 h-4 ${i < Math.floor(medicine.rating) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
+                ))}
+                <span className="text-sm text-gray-600 ml-2">{medicine.rating}</span>
+              </div>
+              <button className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                Add to Cart
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const PharmacyTab = () => (
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <h2 className="text-3xl font-bold">Order Medicine</h2>
+        <div className="flex items-center gap-2 bg-gray-100 p-2 rounded-lg">
+          <MapPin className="w-5 h-5 text-gray-600" />
+          <span className="text-gray-700">{userLocation}</span>
+        </div>
+      </div>
+
+      {/* Pharmacy List */}
+      <div className="space-y-4">
+        {pharmacies.map(pharmacy => (
+          <div key={pharmacy.id} className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h3 className="text-xl font-semibold">{pharmacy.name}</h3>
+                <p className="text-gray-600 flex items-center gap-1">
+                  <MapPin className="w-4 h-4" />
+                  {pharmacy.location}
+                </p>
+              </div>
+              <div className="text-right">
+                <div className="flex items-center gap-1 mb-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className={`w-4 h-4 ${i < Math.floor(pharmacy.rating) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
+                  ))}
+                  <span className="text-sm text-gray-600 ml-1">{pharmacy.rating}</span>
+                </div>
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                  pharmacy.open ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                }`}>
+                  {pharmacy.open ? 'Open Now' : 'Closed'}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 text-sm text-gray-600">
+              <div className="flex items-center gap-1">
+                <Truck className="w-4 h-4" />
+                <span>Delivery: {pharmacy.delivery}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Clock className="w-4 h-4" />
+                <span>24/7 Support</span>
+              </div>
+            </div>
+            <button className="mt-4 w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">
+              Browse Medicines
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const ChatTab = () => (
+    <div className="space-y-8">
+      <h2 className="text-3xl font-bold">Health Assistant AI</h2>
+      
+      {/* Chat Container */}
+      <div className="bg-white rounded-2xl shadow-lg h-96 flex flex-col">
+        {/* Chat Header */}
+        <div className="p-4 border-b border-gray-200 flex items-center gap-3">
+          <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+            <Heart className="w-6 h-6 text-green-600" />
+          </div>
+          <div>
+            <h3 className="font-semibold">Health Assistant AI</h3>
+            <p className="text-sm text-gray-600">Online • Ready to help</p>
+          </div>
+        </div>
+        
+        {/* Chat Messages */}
+        <div className="flex-1 p-4 overflow-y-auto space-y-4">
+          {chatMessages.length === 0 ? (
+            <div className="text-center text-gray-500 mt-8">
+              <MessageCircle className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+              <p>Ask me health-related questions! I can help with:</p>
+              <p className="mt-2 text-sm">• Common symptoms and remedies</p>
+              <p className="text-sm">• Medication information</p>
+              <p className="text-sm">• When to seek medical attention</p>
+            </div>
+          ) : (
+            chatMessages.map((msg, index) => (
+              <div key={index} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
+                  msg.type === 'user' 
+                    ? 'bg-blue-600 text-white' 
+                    : 'bg-gray-100 text-gray-800'
+                }`}>
+                  {msg.text}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        
+        {/* Chat Input */}
+        <div className="p-4 border-t border-gray-200">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+              placeholder="Ask a health question..."
+              className="flex-1 border border-gray-300 rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              onClick={handleSendMessage}
+              className="bg-blue-600 text-white rounded-full p-2 hover:bg-blue-700 transition-colors"
+            >
+              <SendIcon />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 mt-2">
+            AI assistant provides general information only. For emergencies, use emergency services.
+          </p>
+        </div>
+      </div>
+
+      {/* Quick Questions */}
+      <div>
+        <h3 className="text-lg font-semibold mb-4">Common Questions</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {['What helps with fever?', 'How to treat headaches?', 'Cough remedies?', 'Stomach pain solutions?'].map((question, index) => (
+            <button
+              key={index}
+              onClick={() => setNewMessage(question)}
+              className="bg-gray-100 hover:bg-gray-200 p-3 rounded-lg text-left transition-colors"
+            >
+              {question}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const EmergencyTab = () => (
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <h2 className="text-3xl font-bold">Emergency Services</h2>
+        <div className="flex items-center gap-2 bg-red-100 text-red-800 p-2 rounded-lg">
+          <MapPin className="w-5 h-5" />
+          <span>{userLocation}</span>
+        </div>
+      </div>
+
+      <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
+        <p className="font-semibold">In a life-threatening emergency, call local emergency services immediately:</p>
+        <p className="mt-2">
+          Kenya: <span className="font-mono">999</span> | Tanzania: <span className="font-mono">112</span> | Uganda: <span className="font-mono">999</span> | Rwanda: <span className="font-mono">112</span>
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        {emergencyHospitals.map(hospital => (
+          <div key={hospital.id} className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-red-100">
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-xl font-semibold text-red-600">{hospital.name}</h3>
+                <p className="text-gray-600 flex items-center gap-1 mt-1">
+                  <MapPin className="w-4 h-4" />
+                  {hospital.location}
+                </p>
+                <p className="text-sm text-gray-600 mt-2">Distance: {hospital.distance}</p>
+              </div>
+              <div className="text-right">
+                <div className="flex items-center gap-1 mb-2">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className={`w-4 h-4 ${i < Math.floor(hospital.rating) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
+                  ))}
+                  <span className="text-sm text-gray-600 ml-1">{hospital.rating}</span>
+                </div>
+                <div className="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium">
+                  24/7 Emergency
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 flex gap-3">
+              <button
+                onClick={() => callEmergency(hospital)}
+                className="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
+              >
+                <Phone className="w-4 h-4" />
+                Call Hospital
+              </button>
+              <button className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                <MapPin className="w-4 h-4" />
+                Get Directions
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const SendIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="22" y1="2" x2="11" y2="13"></line>
+      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+    </svg>
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
+                <Heart className="w-6 h-6 text-white" />
+              </div>
+              <h1 className="text-xl font-bold text-gray-900">MediAfrica</h1>
+            </div>
+            
+            <nav className="hidden md:flex space-x-8">
+              {['home', 'pharmacy', 'chat', 'emergency'].map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    activeTab === tab
+                      ? 'text-blue-600 bg-blue-50'
+                      : 'text-gray-700 hover:text-blue-600'
+                  }`}
+                >
+                  {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                </button>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-4">
+              <button className="p-2 text-gray-600 hover:text-gray-900 relative">
+                <ShoppingCart className="w-6 h-6" />
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-600 text-white text-xs rounded-full flex items-center justify-center">3</span>
+              </button>
+              <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
+                <User className="w-5 h-5 text-gray-600" />
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        {/* Mobile Navigation */}
+        <div className="md:hidden bg-gray-50 border-t">
+          <div className="flex justify-around">
+            {['home', 'pharmacy', 'chat', 'emergency'].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`p-3 flex flex-col items-center ${
+                  activeTab === tab ? 'text-blue-600' : 'text-gray-600'
+                }`}
+              >
+                {tab === 'home' && <HomeIcon active={activeTab === 'home'} />}
+                {tab === 'pharmacy' && <ShoppingCart className={`w-5 h-5 ${activeTab === 'pharmacy' ? 'text-blue-600' : 'text-gray-600'}`} />}
+                {tab === 'chat' && <MessageCircle className={`w-5 h-5 ${activeTab === 'chat' ? 'text-blue-600' : 'text-gray-600'}`} />}
+                {tab === 'emergency' && <Phone className={`w-5 h-5 ${activeTab === 'emergency' ? 'text-blue-600' : 'text-gray-600'}`} />}
+                <span className="text-xs mt-1 capitalize">{tab}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {activeTab === 'home' && <HomeTab />}
+        {activeTab === 'pharmacy' && <PharmacyTab />}
+        {activeTab === 'chat' && <ChatTab />}
+        {activeTab === 'emergency' && <EmergencyTab />}
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white py-12 mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <Heart className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xl font-bold">MediAfrica</span>
+              </div>
+              <p className="text-gray-400">
+                Connecting you to healthcare services across Africa and worldwide.
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Services</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li>Medicine Delivery</li>
+                <li>Health Assistant AI</li>
+                <li>Emergency Services</li>
+                <li>Pharmacy Network</li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Coverage</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li>East Africa</li>
+                <li>West Africa</li>
+                <li>Southern Africa</li>
+                <li>Worldwide</li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Support</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li>24/7 Customer Service</li>
+                <li>Emergency Hotline</li>
+                <li>Pharmacy Support</li>
+                <li>Technical Help</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+            <p>&copy; 2025 MediAfrica. All rights reserved. This platform provides general information only and is not a substitute for professional medical advice.</p>
+          </div>
+        </div>
+      </footer>
+
+      {/* Emergency Modal */}
+      {showEmergencyModal && <EmergencyModal />}
+    </div>
+  );
+};
+
+const HomeIcon = ({ active }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+  </svg>
+);
+
+export default App;
+
